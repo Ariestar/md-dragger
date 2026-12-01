@@ -131,7 +131,7 @@
     "@arethetypeswrong/cli": "^0.18.2",
     "@biomejs/biome": "^2.6.9",
     "@codemirror/state": "^6.7.6",
-    "@codemirror/view": "^6.43.15",
+    "@codemirror/view": "^6.44.2",
     "@types/node": "^26.6.11",
     "esbuild": "^0.28.2",
     "husky": "^9.1.7",
