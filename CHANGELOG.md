@@ -2,6 +2,25 @@
 
 All notable changes to md-dragger are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.0.0] — 2026-12-04
+
+### Added
+
+- Drops land in the gaps between blocks; the engine writes and collapses the blank lines and the indicator follows the planned write (#146).
+- `DropPosition.zone` / `DropZone` let the pointer choose whether a line cut from a paragraph or quote joins above, joins below, or lands apart; `seamRow` supports the centered indicator and the CodeMirror adapter exports `DROP_SEAM_CENTER_CLASS` (#148).
+- `Gap` and `seamRow` exports; `MovePlan` reports `gap`, `asItems`, and `captured.starts` for host-managed plans (#146, #149).
+
+### Changed
+
+- `planDelete` now requires `tabSize`.
+- Nested blocks move only with their container; a list item owns its quote-prefixed children (#147).
+- Every selected block lands at the drop's level, with per-item re-levelling (#149).
+- `RejectReason` values changed; update code that names reasons.
+
+### Removed
+
+- `resolveInsertionChange`, `rebaseAppendChange`, and the deprecated `sourceListLevel` alias.
+
 ## [2.3.0] — 2026-11-10
 
 ### Added
