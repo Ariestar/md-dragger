@@ -38,7 +38,7 @@ describe('adapter/codemirror locate', () => {
                 facet: () => tabSize,
                 lineAt: (pos: number) => targetDoc.lineAt(pos),
             },
-            lineBlockAt: () => ({ top: 0, bottom: 20 }),
+            lineBlockAt: () => ({ from: 0, to: targetDoc.line(1).to, top: 0, bottom: 20 }),
             posAtCoords: () => 1,
             documentTop: 0,
         } as unknown as EditorView;
@@ -80,6 +80,43 @@ describe('adapter/codemirror locate', () => {
             expect(centeredPosition).not.toBeNull();
             expect(centeredPosition?.line).toBe(2);
             expect(centeredPosition?.parent).toBeNull();
+        } finally {
+            unregister();
+        }
+    });
+});
+
+describe('folded rows', () => {
+    it('drops below a folded checklist parent after its hidden children', () => {
+        const doc = stringDoc('- [ ] parent\n    - child\n    - child 2\n- next\n- move');
+        const source = detectBlock(doc, 5, { tabSize });
+        if (!source) throw new Error('missing source');
+        const rect = { left: 0, top: 0, right: 400, bottom: 100 };
+        const space = { elementFromPoint: () => null } as unknown as Document;
+        const view = {
+            dom: { ownerDocument: space, contains: () => false, getBoundingClientRect: () => rect },
+            contentDOM: { getBoundingClientRect: () => rect },
+            state: { doc, facet: () => tabSize },
+            lineBlockAt: () => ({ from: 0, to: doc.line(3).to, top: 0, bottom: 20 }),
+            posAtCoords: () => doc.line(1).from,
+            documentTop: 0,
+        } as unknown as EditorView;
+        const unregister = registerView(view);
+        try {
+            const resolve = (x: number, y: number) =>
+                withPointerDocument(space, () =>
+                    resolveDropPositionAtPoint(
+                        view,
+                        { x, y },
+                        selectOne(source),
+                        {
+                            config: { tabSize, listIndentUnit: indentUnit },
+                            listIndentWidthPx: 36,
+                        },
+                    ),
+                );
+            expect(resolve(0, 5)?.line).toBe(1);
+            expect(resolve(0, 15)?.line).toBe(4);
         } finally {
             unregister();
         }
