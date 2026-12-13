@@ -1,5 +1,5 @@
 import { EditorState } from '@codemirror/state';
-import type { EditorView } from '@codemirror/view';
+import { Direction, type EditorView } from '@codemirror/view';
 import {
     ADAPTABLE_BLOCKS,
     type BlockSelection,
@@ -71,13 +71,17 @@ export function resolveDropPosition(
     const tabSize = view.state.facet(EditorState.tabSize);
     const indentUnit = resolveListIndentUnit(options);
     const inDoc = hitLine >= 1 && hitLine <= doc.lines;
+    // Hidden line breaks belong to the same rendered line block.
+    const row = inDoc ? view.lineBlockAt(doc.line(hitLine).from) : null;
+    const below = row ? point.y > view.documentTop + (row.top + row.bottom) / 2 : hitLine > doc.lines;
+    const boundary = row ? doc.lineAt(below ? row.to : row.from).number : hitLine;
 
     return locateDropPosition({
         doc,
         sourceDoc,
         selection,
-        hitLine,
-        belowMid: inDoc ? belowMid(view, hitLine, point.y) : hitLine > doc.lines,
+        hitLine: boundary,
+        belowMid: below,
         sourceIndentWidth,
         targetIndentWidth,
         tabSize,
@@ -101,6 +105,7 @@ export function resolveDropPositionAtPoint(
     point: Point,
     selection: BlockSelection,
     options: MdDraggerCodeMirrorOptions,
+    touchStart?: Point,
 ): DropPosition | null {
     const source = selection.blocks[0];
     if (!source) return null;
@@ -123,9 +128,19 @@ export function resolveDropPositionAtPoint(
     if (source.type === BlockType.ListItem || ADAPTABLE_BLOCKS.has(source.type)) {
         const stepPx = resolveListIndentWidthPx(options, targetHit.view);
         if (stepPx > 0) {
-            const left = contentLeft(options, targetHit.view);
-            const horizontalSteps = Math.max(0, Math.round((targetPoint.x - left) / stepPx));
-            targetIndentWidth = horizontalSteps * indentUnit;
+            // Same-pane touch drags measure intentional horizontal movement
+            // from the initial press, not the finger's distance into the text.
+            if (touchStart && targetHit.view === sourceView) {
+                const direction = sourceView.textDirection === Direction.RTL ? -1 : 1;
+                targetIndentWidth = Math.max(
+                    0,
+                    sourceIndentWidth + Math.round((direction * (point.x - touchStart.x)) / stepPx) * indentUnit,
+                );
+            } else {
+                const left = contentLeft(options, targetHit.view);
+                const horizontalSteps = Math.max(0, Math.round((targetPoint.x - left) / stepPx));
+                targetIndentWidth = horizontalSteps * indentUnit;
+            }
         }
     }
     const position = resolveDropPosition(
@@ -154,16 +169,4 @@ export function lineAtScreenPoint(point: Point, doc: Document): number | null {
     const hit = locateEditor(point.x, point.y, pointerDocument() ?? doc);
     if (!hit) return null;
     return lineAtPoint(hit.view, { x: hit.x, y: hit.y });
-}
-
-function belowMid(view: EditorView, line: number, y: number): boolean {
-    const from = view.state.doc.line(line).from;
-    try {
-        const block = view.lineBlockAt(from);
-        return y > view.documentTop + (block.top + block.bottom) / 2;
-    } catch {
-        const coords = view.coordsAtPos(from, 1);
-        if (!coords) return false;
-        return y > coords.top + view.defaultLineHeight / 2;
-    }
 }
