@@ -105,15 +105,10 @@ describe('folded rows', () => {
         try {
             const resolve = (x: number, y: number) =>
                 withPointerDocument(space, () =>
-                    resolveDropPositionAtPoint(
-                        view,
-                        { x, y },
-                        selectOne(source),
-                        {
-                            config: { tabSize, listIndentUnit: indentUnit },
-                            listIndentWidthPx: 36,
-                        },
-                    ),
+                    resolveDropPositionAtPoint(view, { x, y }, selectOne(source), {
+                        config: { tabSize, listIndentUnit: indentUnit },
+                        listIndentWidthPx: 36,
+                    }),
                 );
             expect(resolve(0, 5)?.line).toBe(1);
             expect(resolve(0, 15)?.line).toBe(4);
