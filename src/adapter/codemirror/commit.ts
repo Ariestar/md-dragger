@@ -1,4 +1,4 @@
-import type { DocEdit, TextChange } from '../../domain';
+import type { DocEdit } from '../../domain';
 import { viewForDoc } from './views';
 
 /**
@@ -9,12 +9,9 @@ import { viewForDoc } from './views';
 export function applyCommit(edits: DocEdit[]): void {
     for (const edit of edits) {
         const view = viewForDoc(edit.doc);
-        if (!view) continue;
-        dispatchChanges(view, edit.changes);
+        if (!view || edit.changes.length === 0) continue;
+        view.dispatch({ changes: edit.changes });
+        // Undo must target the editor whose document was changed.
+        if (edits.length === 1) view.focus();
     }
-}
-
-function dispatchChanges(view: { dispatch: (tr: { changes: TextChange[] }) => void }, changes: TextChange[]): void {
-    if (changes.length === 0) return;
-    view.dispatch({ changes });
 }
