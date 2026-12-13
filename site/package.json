@@ -19,7 +19,7 @@
     "@codemirror/view": "^6.44.2",
     "@fontsource-variable/geist": "^5.2.9",
     "@lezer/highlight": "^1.2.5",
-    "@lezer/markdown": "^1.8.2",
+    "@lezer/markdown": "^1.8.3",
     "@tailwindcss/vite": "^4.3.5",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
