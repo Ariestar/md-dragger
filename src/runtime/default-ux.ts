@@ -382,6 +382,7 @@ export class DefaultUx implements Ux {
             pointer.type,
             session.releaseCapture,
             modifiers,
+            session.start,
         );
         // Pointer-capture ownership moves to the runtime's active drag session,
         // which releases it in endDragSession. Keep a single owner.

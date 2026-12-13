@@ -25,6 +25,7 @@ type ActiveDragSession = {
     pointer: Pointer;
     selection: BlockSelection;
     position: DropPosition | null;
+    touchStart?: Point;
     modifiers?: Modifiers;
     releaseCapture?: () => void;
 };
@@ -48,6 +49,7 @@ export type RuntimeController = {
         pointerType: string | null,
         releaseCapture?: () => void,
         modifiers?: Modifiers,
+        startPoint?: Point,
     ): void;
     moveDrag(
         sessionId: string,
@@ -147,12 +149,14 @@ export class DraggerRuntime implements RuntimeController {
         pointerType: string | null,
         releaseCapture?: () => void,
         modifiers?: Modifiers,
+        startPoint: Point = point,
     ): void {
         if (this.isCommitPending()) return;
         this.endDragSession();
         const mode = modifiers?.altKey ? 'copy' : 'move';
-        const position = this.resolvePosition(point, selection);
-        this.activeDragSession = { sessionId, pointer, selection, position, releaseCapture, modifiers };
+        const touchStart = pointer.type === 'touch' ? startPoint : undefined;
+        const position = this.resolvePosition(point, selection, touchStart);
+        this.activeDragSession = { sessionId, pointer, selection, position, releaseCapture, modifiers, touchStart };
         this.pipeline.enter({
             type: 'drag_start',
             sessionId,
@@ -176,7 +180,7 @@ export class DraggerRuntime implements RuntimeController {
     ): void {
         const drag = this.activeDragSession;
         if (!drag || drag.sessionId !== sessionId || !samePointer(drag.pointer, pointer)) return;
-        drag.position = this.resolvePosition(point, drag.selection);
+        drag.position = this.resolvePosition(point, drag.selection, drag.touchStart);
         if (modifiers) drag.modifiers = modifiers;
         const mode = drag.modifiers?.altKey ? 'copy' : 'move';
         this.pipeline.enter({
@@ -208,7 +212,7 @@ export class DraggerRuntime implements RuntimeController {
 
         if (modifiers) drag.modifiers = modifiers;
         const mode = drag.modifiers?.altKey ? 'copy' : 'move';
-        drag.position = this.resolvePosition(point, drag.selection);
+        drag.position = this.resolvePosition(point, drag.selection, drag.touchStart);
         const dropSnapshot = this.buildDropSnapshot(drag.selection, drag.position, mode);
         const planned = this.plan(drag.selection, drag.position, mode);
 
@@ -332,8 +336,8 @@ export class DraggerRuntime implements RuntimeController {
         this.activeDragSession = null;
     }
 
-    private resolvePosition(point: Point, selection: BlockSelection): DropPosition | null {
-        const position = this.options.locate.resolveDropPosition(point, { selection });
+    private resolvePosition(point: Point, selection: BlockSelection, touchStart?: Point): DropPosition | null {
+        const position = this.options.locate.resolveDropPosition(point, { selection, touchStart });
         if (!position) return null;
         const doc = position.doc;
         const line = Math.max(1, Math.min(doc.lines + 1, position.line));

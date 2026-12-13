@@ -1,5 +1,5 @@
 import { EditorState } from '@codemirror/state';
-import type { EditorView } from '@codemirror/view';
+import { Direction, type EditorView } from '@codemirror/view';
 import {
     ADAPTABLE_BLOCKS,
     type BlockSelection,
@@ -101,6 +101,7 @@ export function resolveDropPositionAtPoint(
     point: Point,
     selection: BlockSelection,
     options: MdDraggerCodeMirrorOptions,
+    touchStart?: Point,
 ): DropPosition | null {
     const source = selection.blocks[0];
     if (!source) return null;
@@ -123,9 +124,19 @@ export function resolveDropPositionAtPoint(
     if (source.type === BlockType.ListItem || ADAPTABLE_BLOCKS.has(source.type)) {
         const stepPx = resolveListIndentWidthPx(options, targetHit.view);
         if (stepPx > 0) {
-            const left = contentLeft(options, targetHit.view);
-            const horizontalSteps = Math.max(0, Math.round((targetPoint.x - left) / stepPx));
-            targetIndentWidth = horizontalSteps * indentUnit;
+            // Same-pane touch drags measure intentional horizontal movement
+            // from the initial press, not the finger's distance into the text.
+            if (touchStart && targetHit.view === sourceView) {
+                const direction = sourceView.textDirection === Direction.RTL ? -1 : 1;
+                targetIndentWidth = Math.max(
+                    0,
+                    sourceIndentWidth + Math.round((direction * (point.x - touchStart.x)) / stepPx) * indentUnit,
+                );
+            } else {
+                const left = contentLeft(options, targetHit.view);
+                const horizontalSteps = Math.max(0, Math.round((targetPoint.x - left) / stepPx));
+                targetIndentWidth = horizontalSteps * indentUnit;
+            }
         }
     }
     const position = resolveDropPosition(
