@@ -7,8 +7,9 @@ import {
     type Doc,
     type DropPosition,
     locateDropPosition,
-    parseLine,
+    resolveTargetIndentWidth,
     snapDrop,
+    sourceListIndentWidth,
 } from '../../domain';
 import type { Point, PressInput } from '../../runtime';
 import {
@@ -113,11 +114,7 @@ export function resolveDropPositionAtPoint(
     if (source.lines.startLine < 1 || source.lines.startLine > sourceDoc.lines) return null;
 
     const indentUnit = resolveListIndentUnit(options);
-    const sourceIndentWidth =
-        source.type === BlockType.ListItem
-            ? parseLine(sourceDoc.line(source.lines.startLine).text, sourceView.state.facet(EditorState.tabSize)).indent
-                  .width
-            : 0;
+    const sourceIndentWidth = sourceListIndentWidth(sourceDoc, selection, sourceView.state.facet(EditorState.tabSize));
 
     const space = pointerDocument() ?? sourceView.dom.ownerDocument;
     const targetHit = locateEditor(point.x, point.y, space);
@@ -127,21 +124,30 @@ export function resolveDropPositionAtPoint(
     let targetIndentWidth = sourceIndentWidth;
     if (source.type === BlockType.ListItem || ADAPTABLE_BLOCKS.has(source.type)) {
         const stepPx = resolveListIndentWidthPx(options, targetHit.view);
-        if (stepPx > 0) {
-            // Same-pane touch drags measure intentional horizontal movement
-            // from the initial press, not the finger's distance into the text.
-            if (touchStart && targetHit.view === sourceView) {
-                const direction = sourceView.textDirection === Direction.RTL ? -1 : 1;
-                targetIndentWidth = Math.max(
-                    0,
-                    sourceIndentWidth + Math.round((direction * (point.x - touchStart.x)) / stepPx) * indentUnit,
-                );
-            } else {
-                const left = contentLeft(options, targetHit.view);
-                const horizontalSteps = Math.max(0, Math.round((targetPoint.x - left) / stepPx));
-                targetIndentWidth = horizontalSteps * indentUnit;
-            }
-        }
+        // Same-pane touch drags measure intentional horizontal movement
+        // from the initial press, not the finger's distance into the text.
+        const touch = touchStart && targetHit.view === sourceView ? touchStart : null;
+        const direction = sourceView.textDirection === Direction.RTL ? -1 : 1;
+        targetIndentWidth = resolveTargetIndentWidth(
+            touch
+                ? {
+                      kind: 'touch',
+                      sourceType: source.type,
+                      sourceIndentWidth,
+                      stepPx,
+                      indentUnit,
+                      deltaX: direction * (point.x - touch.x),
+                  }
+                : {
+                      kind: 'absolute',
+                      sourceType: source.type,
+                      sourceIndentWidth,
+                      stepPx,
+                      indentUnit,
+                      pointX: targetPoint.x,
+                      contentLeft: contentLeft(options, targetHit.view),
+                  },
+        );
     }
     const position = resolveDropPosition(
         targetHit.view,

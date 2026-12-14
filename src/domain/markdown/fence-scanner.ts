@@ -140,30 +140,3 @@ export function findFencedBlock(doc: Doc, lineNumber: number): FencedBlock | nul
     const state = ensureFenceScanComplete(doc);
     return state.fenceByLine.get(lineNumber) ?? null;
 }
-
-/**
- * Return the inclusive comment fence range containing the 1-based line, or null
- * if findFencedBlock does not identify a comment block there.
- */
-export function findCommentBlockRange(doc: Doc, lineNumber: number): FenceRange | null {
-    const b = findFencedBlock(doc, lineNumber);
-    return b?.type === BlockType.Comment ? b.range : null;
-}
-
-/**
- * Return the inclusive math fence range containing the 1-based line, or null
- * if findFencedBlock does not identify a math block there.
- */
-export function findMathBlockRange(doc: Doc, lineNumber: number): FenceRange | null {
-    const b = findFencedBlock(doc, lineNumber);
-    return b?.type === BlockType.MathBlock ? b.range : null;
-}
-
-/**
- * Return the inclusive code fence range containing the 1-based line, or null
- * if findFencedBlock does not identify a code block there.
- */
-export function findCodeBlockRange(doc: Doc, lineNumber: number): FenceRange | null {
-    const b = findFencedBlock(doc, lineNumber);
-    return b?.type === BlockType.CodeBlock ? b.range : null;
-}

@@ -5,8 +5,9 @@ import {
     BlockType,
     type DropPosition,
     locateDropPosition,
-    parseLine,
+    resolveTargetIndentWidth,
     snapDrop,
+    sourceListIndentWidth,
 } from '../../domain';
 import type { Point, PressInput } from '../../runtime';
 import { HANDLE_CLASS, type MdDraggerMonacoOptions, resolveConfig, resolveListIndentWidthPx } from './config';
@@ -61,6 +62,7 @@ export function resolveDropPosition(
     point: Point,
     selection: BlockSelection,
     options: MdDraggerMonacoOptions,
+    touchStart?: Point,
 ): DropPosition | null {
     const model = editor.getModel();
     if (!model) return null;
@@ -80,15 +82,32 @@ export function resolveDropPosition(
     const indentUnit = resolvedConfig.listIndentUnit;
     const inDoc = hitLine >= 1 && hitLine <= doc.lines;
 
-    const sourceIndentWidth =
-        source.type === BlockType.ListItem ? parseLine(doc.line(source.lines.startLine).text, tabSize).indent.width : 0;
+    const sourceIndentWidth = sourceListIndentWidth(doc, selection, tabSize);
 
     let targetIndentWidth = sourceIndentWidth;
     if (source.type === BlockType.ListItem || ADAPTABLE_BLOCKS.has(source.type)) {
         const stepPx = resolveListIndentWidthPx(options, editor);
         const contentLeft = rect.left + editor.getLayoutInfo().contentLeft - editor.getScrollLeft();
-        const horizontalSteps = Math.max(0, Math.round((point.x - contentLeft) / stepPx));
-        targetIndentWidth = horizontalSteps * indentUnit;
+        targetIndentWidth = resolveTargetIndentWidth(
+            touchStart
+                ? {
+                      kind: 'touch',
+                      sourceType: source.type,
+                      sourceIndentWidth,
+                      stepPx,
+                      indentUnit,
+                      deltaX: point.x - touchStart.x,
+                  }
+                : {
+                      kind: 'absolute',
+                      sourceType: source.type,
+                      sourceIndentWidth,
+                      stepPx,
+                      indentUnit,
+                      pointX: point.x,
+                      contentLeft,
+                  },
+        );
     }
 
     const belowMid = inDoc

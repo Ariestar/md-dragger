@@ -1,6 +1,6 @@
 import type { editor } from 'monaco-editor';
 import { selectionLineRanges } from '../../domain';
-import { DraggerRuntime, dropSeamState, selectionFromOutputs } from '../../runtime';
+import { DraggerRuntime, dropSeamState, type InputSource, selectionFromOutputs } from '../../runtime';
 import { applyCommit } from './commit';
 import { type MdDraggerMonacoOptions, resolveConfig } from './config';
 import { monacoDoc } from './doc';
@@ -39,7 +39,14 @@ export function mdDraggerMonaco(editor: editor.ICodeEditor, options: MdDraggerMo
     const domNode = editor.getDomNode();
     if (!domNode) throw new Error('mdDraggerMonaco: editor has no DOM node');
     resolveConfig(options.config);
-    const input = pointerInput(editor);
+    const rawInput = pointerInput(editor);
+    const input: InputSource & { cancel(): void } = {
+        ...rawInput,
+        onPress: (handler) =>
+            rawInput.onPress((press) => {
+                if (!options.enabled || options.enabled(editor)) handler(press);
+            }),
+    };
     const seamWidget = new DropSeamWidget(domNode.ownerDocument);
     editor.addOverlayWidget(seamWidget);
 
@@ -63,7 +70,7 @@ export function mdDraggerMonaco(editor: editor.ICodeEditor, options: MdDraggerMo
             resolveDropPosition: (point, context) =>
                 options.locate?.resolveDropPosition
                     ? options.locate.resolveDropPosition(point, context)
-                    : resolveDropPosition(editor, point, context.selection, options),
+                    : resolveDropPosition(editor, point, context.selection, options, context.touchStart),
             lineFromPoint: (point) =>
                 options.locate?.lineFromPoint ? options.locate.lineFromPoint(point) : lineAtPoint(editor, point),
         },

@@ -1,10 +1,9 @@
 import type { editor } from 'monaco-editor';
-import type { Config, DefaultUxConfig, LocateHost, ResolvedConfig } from '../../runtime';
+import type { Config, DefaultUxConfig, LocateHost } from '../../runtime';
+import { resolveConfig, validateListIndentWidthPx } from '../../runtime/config';
+import { DRAG_SOURCE_LINE_CLASS, DROP_SEAM_CLASS, HANDLE_CLASS, INVALID_CLASS } from '../../runtime/protocol';
 
-export const HANDLE_CLASS = 'md-dragger-handle';
-export const DRAG_SOURCE_LINE_CLASS = 'md-dragger-drag-source';
-export const DROP_SEAM_CLASS = 'md-dragger-drop-seam';
-export const INVALID_CLASS = 'is-invalid';
+export { DRAG_SOURCE_LINE_CLASS, DROP_SEAM_CLASS, HANDLE_CLASS, INVALID_CLASS, resolveConfig };
 
 export type ListIndentWidthPx = number | ((editor: editor.ICodeEditor) => number);
 
@@ -27,27 +26,11 @@ export type MdDraggerMonacoOptions = {
     enabled?: (editor: editor.ICodeEditor) => boolean;
 };
 
-export function resolveConfig(config: Config): ResolvedConfig {
-    const raw = typeof config === 'function' ? config() : config;
-    if (!Number.isFinite(raw.tabSize) || raw.tabSize <= 0) {
-        throw new Error(`mdDraggerMonaco: config.tabSize must be finite and positive, got ${String(raw.tabSize)}`);
-    }
-    if (!Number.isFinite(raw.listIndentUnit) || raw.listIndentUnit <= 0) {
-        throw new Error(
-            `mdDraggerMonaco: config.listIndentUnit must be finite and positive, got ${String(raw.listIndentUnit)}`,
-        );
-    }
-    return raw;
-}
-
 export function resolveListIndentWidthPx(
     options: Pick<MdDraggerMonacoOptions, 'listIndentWidthPx'>,
     editor: editor.ICodeEditor,
 ): number {
     const width =
         typeof options.listIndentWidthPx === 'function' ? options.listIndentWidthPx(editor) : options.listIndentWidthPx;
-    if (!Number.isFinite(width) || width <= 0) {
-        throw new Error(`mdDraggerMonaco: listIndentWidthPx must be finite and positive, got ${String(width)}`);
-    }
-    return width;
+    return validateListIndentWidthPx(width);
 }

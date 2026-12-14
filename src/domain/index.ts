@@ -13,6 +13,11 @@ export type { DropPosition, DropZone } from './command/drop-position';
 // --- document ---
 export type { Doc, DocLine, MarkerType } from './markdown/document-types';
 export {
+    resolveTargetIndentWidth,
+    sourceListIndentWidth,
+    type TargetIndentInput,
+} from './markdown/drop-indent';
+export {
     type DropLocateInput,
     dropIndentWidth,
     listLevel,
