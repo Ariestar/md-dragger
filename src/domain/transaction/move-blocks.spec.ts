@@ -1457,3 +1457,31 @@ describe('moveTx context adaptation', () => {
         expect(planBlocks(text, [5], 3)).toMatchObject({ type: 'reject', reason: 'inside_list' });
     });
 });
+
+describe('fold relocation metadata', () => {
+    it.each([
+        [1, 6],
+        [3, 1],
+    ])('maps a moved list subtree from line %s to seam %s', (sourceLine, targetLine) => {
+        const doc = stringDoc('- a\n    - child a\n- b\n    - child b\n- c');
+        const block = detectBlock(doc, sourceLine, { tabSize });
+        if (!block) throw new Error('missing source');
+        const plan = planMove({
+            sourceDoc: doc,
+            selection: selectOne(block),
+            position: { doc, line: targetLine, parent: null },
+            tabSize,
+            indentUnit,
+        });
+        if (plan.type !== 'ok') throw new Error(plan.reason);
+        const edits = moveTx({ sourceDoc: doc, plan: plan.value });
+        if (!Array.isArray(edits)) throw new Error(edits.reason);
+        const moved = edits[0].moved;
+        if (!moved) throw new Error('missing relocation metadata');
+        expect(moved.sourceDoc).toBe(doc);
+        expect(moved.sourceRanges).toEqual([block.lines]);
+        const updated = stringDoc(applyEdits(doc.sliceString(0, doc.length), edits));
+        expect(updated.line(moved.targetStartLine).text).toBe(doc.line(sourceLine).text);
+        expect(updated.line(moved.targetStartLine + 1).text).toBe(doc.line(sourceLine + 1).text);
+    });
+});

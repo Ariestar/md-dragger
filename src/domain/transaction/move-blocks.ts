@@ -131,17 +131,49 @@ export function moveTx(params: { sourceDoc: Doc; plan: MovePlan }): DocEdit[] | 
         const relevelled = relevelInPlace(sourceDoc, plan.captured, (blocks, text, starts) =>
             project(plan, blocks, text, starts),
         );
-        return [compileDocEdit(sourceDoc, relevelled, parse)];
+        const edit = compileDocEdit(sourceDoc, relevelled, parse);
+        const block = plan.captured.blocks[0];
+        if (plan.captured.blocks.length === 1 && block.type === BlockType.ListItem) {
+            edit.moved = { sourceDoc, sourceRanges: [block.lines], targetStartLine: block.lines.startLine };
+        }
+        return [edit];
     }
 
     const step = moveInsertion(sourceDoc, plan);
     if (isReject(step)) return step;
     const { insertion, removals } = step;
     if (plan.mode === 'copy' || sourceDoc !== targetDoc) {
-        const inserted = compileDocEdit(targetDoc, [insertion], parse);
+        const inserted = compileMoveDestination(targetDoc, [insertion], parse, sourceDoc, plan, insertion);
         return plan.mode === 'copy' ? [inserted] : [inserted, compileDocEdit(sourceDoc, removals, parse)];
     }
-    return [compileDocEdit(sourceDoc, [insertion, ...removals], parse)];
+    return [compileMoveDestination(sourceDoc, [insertion, ...removals], parse, sourceDoc, plan, insertion)];
+}
+
+/** List-subtree line identity is preserved by projection and renumbering.
+ * Do not infer a mapping for mixed or disjoint selections. */
+function compileMoveDestination(
+    doc: Doc,
+    geometry: TextChange[],
+    parse: (line: string) => ParsedLine,
+    sourceDoc: Doc,
+    plan: MovePlan,
+    insertion: TextChange,
+): DocEdit {
+    const edit = compileDocEdit(doc, geometry, parse);
+    const block = plan.captured.blocks[0];
+    if (plan.mode !== 'move' || plan.captured.blocks.length !== 1 || block.type !== BlockType.ListItem) return edit;
+    const offset =
+        insertion.from +
+        geometry.reduce(
+            (delta, change) =>
+                change.from < insertion.from ? delta + change.insert.length - (change.to - change.from) : delta,
+            0,
+        );
+    const firstContent = insertion.insert.search(/[^\n]/);
+    if (firstContent < 0) return edit;
+    const updated = stringDoc(applyChanges(doc, geometry));
+    const targetStartLine = updated.lineAt(offset + firstContent).number;
+    return { ...edit, moved: { sourceDoc, sourceRanges: [block.lines], targetStartLine } };
 }
 
 /**
