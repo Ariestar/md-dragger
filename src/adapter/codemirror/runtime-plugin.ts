@@ -62,7 +62,13 @@ export function dragRuntime(options: MdDraggerCodeMirrorOptions): Extension {
                                 externalTarget?.resolveDropPosition,
                                 (fallbackPoint, fallbackContext) =>
                                     locateOverride?.resolveDropPosition?.(fallbackPoint, fallbackContext) ??
-                                    resolveDropPositionAtPoint(view, fallbackPoint, fallbackContext.selection, options),
+                                    resolveDropPositionAtPoint(
+                                        view,
+                                        fallbackPoint,
+                                        fallbackContext.selection,
+                                        options,
+                                        fallbackContext.touchStart,
+                                    ),
                                 point,
                                 context,
                             ),
@@ -124,11 +130,14 @@ export function dragRuntime(options: MdDraggerCodeMirrorOptions): Extension {
 
 export function resolveDropPositionWithExternalTarget(
     resolveExternal:
-        | ((point: Point, context: { selection: BlockSelection }) => DropPosition | null | undefined)
+        | ((
+              point: Point,
+              context: { selection: BlockSelection; touchStart?: Point },
+          ) => DropPosition | null | undefined)
         | undefined,
-    resolveFallback: (point: Point, context: { selection: BlockSelection }) => DropPosition | null,
+    resolveFallback: (point: Point, context: { selection: BlockSelection; touchStart?: Point }) => DropPosition | null,
     point: Point,
-    context: { selection: BlockSelection },
+    context: { selection: BlockSelection; touchStart?: Point },
 ): DropPosition | null {
     const external = resolveExternal?.(point, context);
     return external === undefined ? resolveFallback(point, context) : external;

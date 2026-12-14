@@ -117,3 +117,42 @@ describe('folded rows', () => {
         }
     });
 });
+
+describe('mobile drag intent', () => {
+    it('preserves list indentation on vertical touch drag and allows deliberate nesting', () => {
+        const doc = stringDoc('- parent\n- next\n- move');
+        const source = detectBlock(doc, 3, { tabSize });
+        if (!source) throw new Error('missing source');
+        const rect = { left: 0, top: 0, right: 400, bottom: 100 };
+        const space = { elementFromPoint: () => null } as unknown as Document;
+        const view = {
+            dom: { ownerDocument: space, contains: () => false, getBoundingClientRect: () => rect },
+            contentDOM: { getBoundingClientRect: () => rect },
+            state: { doc, facet: () => tabSize },
+            lineBlockAt: () => ({ from: 0, to: doc.line(1).to, top: 0, bottom: 20 }),
+            posAtCoords: () => doc.line(1).from,
+            documentTop: 0,
+        } as unknown as EditorView;
+        const unregister = registerView(view);
+        try {
+            const resolve = (x: number, y: number, startX?: number) =>
+                withPointerDocument(space, () =>
+                    resolveDropPositionAtPoint(
+                        view,
+                        { x, y },
+                        selectOne(source),
+                        {
+                            config: { tabSize, listIndentUnit: indentUnit },
+                            listIndentWidthPx: 36,
+                        },
+                        startX === undefined ? undefined : { x: startX, y: 60 },
+                    ),
+                );
+            expect(resolve(180, 15, 180)?.line).toBe(2);
+            expect(resolve(180, 15, 180)?.parent).toBeNull();
+            expect(resolve(216, 15, 180)?.parent?.lines.startLine).toBe(1);
+        } finally {
+            unregister();
+        }
+    });
+});
