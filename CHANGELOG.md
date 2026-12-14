@@ -2,6 +2,13 @@
 
 All notable changes to md-dragger are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.2.0] — 2026-12-14
+
+### Added
+
+- `planBlockLinkAnchor` returns an existing block ID and the insertion point/prefix/suffix for a new one, so hosts stop re-deriving block ranges and block-ID rules; blockquotes link to their whole container (#192).
+- `applyChanges` is exported from `md-dragger/domain` so hosts stop reimplementing text application (#192).
+
 ## [3.1.0] — 2026-12-14
 
 ### Added
