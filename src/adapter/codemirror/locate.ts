@@ -71,13 +71,17 @@ export function resolveDropPosition(
     const tabSize = view.state.facet(EditorState.tabSize);
     const indentUnit = resolveListIndentUnit(options);
     const inDoc = hitLine >= 1 && hitLine <= doc.lines;
+    // Hidden line breaks belong to the same rendered line block.
+    const row = inDoc ? view.lineBlockAt(doc.line(hitLine).from) : null;
+    const below = row ? point.y > view.documentTop + (row.top + row.bottom) / 2 : hitLine > doc.lines;
+    const boundary = row ? doc.lineAt(below ? row.to : row.from).number : hitLine;
 
     return locateDropPosition({
         doc,
         sourceDoc,
         selection,
-        hitLine,
-        belowMid: inDoc ? belowMid(view, hitLine, point.y) : hitLine > doc.lines,
+        hitLine: boundary,
+        belowMid: below,
         sourceIndentWidth,
         targetIndentWidth,
         tabSize,
@@ -165,16 +169,4 @@ export function lineAtScreenPoint(point: Point, doc: Document): number | null {
     const hit = locateEditor(point.x, point.y, pointerDocument() ?? doc);
     if (!hit) return null;
     return lineAtPoint(hit.view, { x: hit.x, y: hit.y });
-}
-
-function belowMid(view: EditorView, line: number, y: number): boolean {
-    const from = view.state.doc.line(line).from;
-    try {
-        const block = view.lineBlockAt(from);
-        return y > view.documentTop + (block.top + block.bottom) / 2;
-    } catch {
-        const coords = view.coordsAtPos(from, 1);
-        if (!coords) return false;
-        return y > coords.top + view.defaultLineHeight / 2;
-    }
 }
