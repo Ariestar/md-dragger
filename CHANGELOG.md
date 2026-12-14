@@ -2,6 +2,18 @@
 
 All notable changes to md-dragger are documented here. Format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow [Semantic Versioning](https://semver.org/).
 
+## [3.1.0] — 2026-12-14
+
+### Added
+
+- `DocEdit.moved` reports the source document, source line ranges, and destination start line for a relocated single list subtree, including in-place re-leveling, so hosts can carry fold state without text matching (#190).
+
+### Fixed
+
+- A same-document move in split panes focuses the edited pane, so the next undo targets the changed document (#188).
+- Drops below a collapsed list item resolve the seam from the rendered line block's offsets, so hidden children are no longer adopted as the parent (#189).
+- Same-pane touch drags measure list indentation from the initial press position, so vertical drags no longer indent; deliberate horizontal movement still nests, mirrored in RTL editors (#191).
+
 ## [3.0.0] — 2026-12-04
 
 ### Added
