@@ -1,19 +1,9 @@
 import type { editor } from 'monaco-editor';
 import { type DropPosition, listLevel, seamRow } from '../../domain';
+import type { DropSeam, LineBand } from '../../runtime/protocol';
 import { type MdDraggerMonacoOptions, resolveConfig, resolveListIndentWidthPx } from './config';
 
-export type LineBand = {
-    left: number;
-    right: number;
-    top: number;
-    bottom: number;
-};
-
-export type DropSeam = {
-    left: number;
-    right: number;
-    y: number;
-};
+export type { DropSeam, LineBand };
 
 /**
  * Returns the absolute viewport bounding rect of a line's content band.

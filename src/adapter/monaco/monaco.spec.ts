@@ -209,10 +209,17 @@ describe('adapter/monaco commit', () => {
 });
 
 describe('adapter/monaco config', () => {
-    it.each([0, -1, NaN, Infinity])('rejects invalid metrics %s', (value) => {
+    it.each([0, -1, NaN, Infinity])('rejects invalid config metrics %s', (value) => {
         expect(() => resolveConfig({ tabSize: value, listIndentUnit: 4 })).toThrow();
         expect(() => resolveConfig({ tabSize: 4, listIndentUnit: value })).toThrow();
+    });
+
+    it.each([-1, NaN, Infinity])('rejects invalid list indent width %s', (value) => {
         expect(() => resolveListIndentWidthPx({ listIndentWidthPx: value }, createMockEditor(null).editor)).toThrow();
+    });
+
+    it('allows zero list indent width', () => {
+        expect(resolveListIndentWidthPx({ listIndentWidthPx: 0 }, createMockEditor(null).editor)).toBe(0);
     });
 });
 
@@ -432,6 +439,23 @@ describe('adapter/monaco lifecycle', () => {
         detached.domNode.ownerDocument.defaultView = null as unknown as EventTarget;
         expect(() => mdDraggerMonaco(detached.editor, options)).toThrow('no window');
         expect(detached.native.addOverlayWidget).not.toHaveBeenCalled();
+    });
+
+    it('re-checks enabled before arming a press', () => {
+        const host = createMockEditor(createMockModel('one\n\ntwo'));
+        let enabled = true;
+        const onDragStart = vi.fn();
+        const dispose = mdDraggerMonaco(host.editor, {
+            ...options,
+            enabled: () => enabled,
+            locate: { sourceLineFromInput: () => 1 },
+            ux: { modules: [{ name: 'test', onDragStart }] },
+        });
+        enabled = false;
+        pointer(host.domNode, 'pointerdown');
+        pointer(host.win, 'pointermove');
+        expect(onDragStart).not.toHaveBeenCalled();
+        dispose();
     });
 
     it.each(['content', 'model'] as const)('cancels stale gestures on %s changes', (change) => {

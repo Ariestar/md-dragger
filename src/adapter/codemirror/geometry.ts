@@ -1,24 +1,14 @@
 import { EditorState } from '@codemirror/state';
 import type { EditorView } from '@codemirror/view';
 import { type DropPosition, parseLine, seamRow } from '../../domain';
+import type { DropSeam, LineBand } from '../../runtime/protocol';
 import { type CodeMirrorGeometryOptions, contentLeft, resolveListIndentUnit, resolveListIndentWidthPx } from './config';
 
 // Content band = the block's rendered row, as an absolute viewport rect.
 // Single geometry source for highlight, indicator, and x-axis locate — one
 // coordinate system, no relative offsets.
 
-export type LineBand = {
-    left: number;
-    right: number;
-    top: number;
-    bottom: number;
-};
-
-export type DropSeam = {
-    left: number;
-    right: number;
-    y: number;
-};
+export type { DropSeam, LineBand };
 
 /**
  * Notion-like row block: absolute rect of one line's content band.

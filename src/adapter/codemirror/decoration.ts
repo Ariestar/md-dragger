@@ -2,21 +2,20 @@ import { EditorState, Facet, type Range } from '@codemirror/state';
 import { Decoration, type DecorationSet, type EditorView } from '@codemirror/view';
 import { type DropPosition, listLevel, seamRow, selectionLineRanges } from '../../domain';
 import { dragSelectionDoc, dropSeamState, type PipelineOutput, selectionFromOutputs } from '../../runtime';
+import { DRAG_SOURCE_LINE_CLASS, DROP_SEAM_CLASS, INVALID_CLASS } from '../../runtime/protocol';
 import { type CodeMirrorGeometryOptions, contentLeft } from './config';
 import { dropSeam } from './geometry';
 
 export { listLevel } from '../../domain';
+export { DRAG_SOURCE_LINE_CLASS, DROP_SEAM_CLASS, INVALID_CLASS };
 
 // Render protocol between the adapter and hosts: hosts style these classes /
 // CSS variables in their stylesheet; the adapter owns the names so the
 // decoration structure lives here, not re-derived per host.
-export const DROP_SEAM_CLASS = 'md-dragger-drop-seam';
 export const DROP_SEAM_TOP_CLASS = 'md-dragger-drop-seam-top';
 export const DROP_SEAM_BELOW_CLASS = 'md-dragger-drop-seam-below';
 export const DROP_SEAM_CENTER_CLASS = 'md-dragger-drop-seam-center';
 export const DROP_SEAM_COPY_CLASS = 'md-dragger-drop-seam-copy';
-export const INVALID_CLASS = 'is-invalid';
-export const DRAG_SOURCE_LINE_CLASS = 'md-dragger-drag-source';
 export const SOURCE_LEVEL_STYLE_VAR = '--d-source-level';
 
 // mdDragger registers its config.listIndentUnit here; decoration derivation
