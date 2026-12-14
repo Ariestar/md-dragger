@@ -45,7 +45,7 @@ function isInsideCalloutContainer(doc: Doc, lineNumber: number, depth: number, t
     return false;
 }
 
-function getBlockquoteContainerRange(
+export function blockquoteContainerRange(
     doc: Doc,
     lineNumber: number,
     depth: number,
@@ -168,7 +168,7 @@ function detectBlockUncached(doc: Doc, lineNumber: number, tabSize: number): Blo
         const inCallout =
             blockType === BlockType.Callout || isInsideCalloutContainer(doc, lineNumber, quoteDepth, tabSize);
         if (inCallout) {
-            const range = getBlockquoteContainerRange(doc, lineNumber, quoteDepth, tabSize);
+            const range = blockquoteContainerRange(doc, lineNumber, quoteDepth, tabSize);
             startLine = range.startLine;
             endLine = range.endLine;
             blockType = BlockType.Callout;

@@ -3,6 +3,7 @@
 // Internals (line-map, guards, capture details) stay unexported.
 
 export { detectBlock } from './block/block-detector';
+export { type BlockLinkAnchor, planBlockLinkAnchor } from './block/block-link-anchor';
 export { type BlockTemplate, type ConvertTo, planConvert, resolveBlockTemplate } from './block/block-type-conversion';
 
 // --- block identity ---
@@ -57,5 +58,5 @@ export {
 } from './selection/block-selection';
 export type { DocEdit, TextChange } from './transaction/block-transaction';
 export { planDelete } from './transaction/delete-blocks';
-export { moveTx } from './transaction/move-blocks';
+export { applyChanges, moveTx } from './transaction/move-blocks';
 export { pointInViewport, type Viewport } from './viewport';
