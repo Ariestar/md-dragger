@@ -292,7 +292,7 @@ export class DefaultUx implements Ux {
 
         if (!session.ready) {
             if (distance > cfg.dragCancelMoveThresholdPx) {
-                this.cancelPress('press_cancelled', input.pointer.type);
+                this.cancelPress('press_moved', input.pointer.type);
             }
             return;
         }
