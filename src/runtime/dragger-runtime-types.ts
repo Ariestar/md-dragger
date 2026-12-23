@@ -109,6 +109,7 @@ export type ResolvedConfig = {
 export type Config = ResolvedConfig | (() => ResolvedConfig);
 
 export type GestureConfig = {
+    dragEnabled: boolean;
     dragArmMs: number;
     multiSelectMs: number;
     dragStartMoveThresholdPx: number;
@@ -117,6 +118,7 @@ export type GestureConfig = {
 };
 
 export const DEFAULT_GESTURE_CONFIG: GestureConfig = {
+    dragEnabled: true,
     dragArmMs: 0,
     multiSelectMs: 500,
     dragStartMoveThresholdPx: 4,

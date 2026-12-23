@@ -137,6 +137,25 @@ export class DefaultUx implements Ux {
 
         const cfg = this.cfg();
         const sessionId = this.runtime().createSessionId();
+        if (!cfg.dragEnabled) {
+            // Some hosts disable dragging while keeping short-press menu input alive.
+            this.runtime().beginHold(sessionId, selectOne(block), input.pointer.type);
+            this.pressSession = this.makeSession({
+                sessionId,
+                pointer: input.pointer,
+                start: input.point,
+                anchorBlock: block,
+                selection: selectOne(block),
+                baseSelection: { blocks: [] },
+                ready: false,
+                selectedDragCandidate: false,
+                selectedDragReady: false,
+                armTimer: null,
+                multiSelectTimer: null,
+                releaseCapture: input.releaseCapture,
+            });
+            return;
+        }
         const suppliedSelection = this.deps.selectionFromInput?.(input, block) ?? null;
         const usesSuppliedSelection = suppliedSelection !== null && suppliedSelection.blocks.length > 0;
         const selection = usesSuppliedSelection ? suppliedSelection : selectOne(block);

@@ -118,6 +118,24 @@ describe('DefaultUx host press selection', () => {
         expect(cancelled.at(-1)).toMatchObject({ type: 'cancelled', reason: 'pointer_cancelled' });
     });
 
+    it('keeps short-press cancellation for hosts with dragging disabled', () => {
+        const harness = createHarness(() => null, { dragEnabled: false, dragArmMs: 1000 });
+
+        harness.press(1);
+        harness.release();
+
+        const cancelled = harness.changes
+            .flatMap((change) => change.outputs)
+            .filter((item) => item.type === 'cancelled');
+        expect(cancelled.at(-1)).toMatchObject({ type: 'cancelled', reason: 'press_cancelled' });
+        expect(harness.dragSelection()).toBeNull();
+        expect(
+            harness.changes
+                .flatMap((change) => change.outputs)
+                .some((item) => item.type === 'state_changed' && item.state.type === 'ready_to_drag'),
+        ).toBe(false);
+    });
+
     it('reports pre-arm movement as press_moved rather than a short-press cancel', () => {
         const harness = createHarness(() => null, {
             dragArmMs: 1000,
