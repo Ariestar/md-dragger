@@ -153,12 +153,6 @@ export class DefaultUx implements Ux {
                 start: input.point,
                 anchorBlock: block,
                 selection: selectOne(block),
-                baseSelection: { blocks: [] },
-                ready: false,
-                selectedDragCandidate: false,
-                selectedDragReady: false,
-                armTimer: null,
-                multiSelectTimer: null,
                 releaseCapture: input.releaseCapture,
             });
             return;
@@ -191,11 +185,9 @@ export class DefaultUx implements Ux {
                     anchorBlock: block,
                     selection: existing!,
                     baseSelection: existing!,
-                    ready: false,
                     selectedDragCandidate: true,
                     selectedDragReady: groupArmMs <= 0,
                     armTimer: timer,
-                    multiSelectTimer: null,
                     releaseCapture: input.releaseCapture,
                 });
                 return;
@@ -209,11 +201,6 @@ export class DefaultUx implements Ux {
                 anchorBlock: block,
                 selection: existing ?? selection,
                 baseSelection: existing ?? { blocks: [] },
-                ready: false,
-                selectedDragCandidate: false,
-                selectedDragReady: false,
-                armTimer: null,
-                multiSelectTimer: null,
                 releaseCapture: input.releaseCapture,
             });
             this.startToggleSweep(this.pressSession);
@@ -240,10 +227,7 @@ export class DefaultUx implements Ux {
                 start: input.point,
                 anchorBlock: block,
                 selection,
-                baseSelection: { blocks: [] },
                 ready: armMs <= 0,
-                selectedDragCandidate: false,
-                selectedDragReady: false,
                 armTimer,
                 multiSelectTimer,
                 releaseCapture: input.releaseCapture,
@@ -262,12 +246,8 @@ export class DefaultUx implements Ux {
             start: input.point,
             anchorBlock: block,
             selection,
-            baseSelection: { blocks: [] },
             ready: armMs <= 0,
-            selectedDragCandidate: false,
-            selectedDragReady: false,
             armTimer,
-            multiSelectTimer: null,
             releaseCapture: input.releaseCapture,
         });
         if (armMs <= 0) this.markReady(sessionId, input.pointer);
@@ -541,24 +521,40 @@ export class DefaultUx implements Ux {
     }
 
     /** One press-session shape for every branch — only the differing fields
-     * are passed; the shared defaults (no range/toggle sweep yet, not an
-     * active drag) live here. */
-    private makeSession(params: {
-        sessionId: string;
-        pointer: Pointer;
-        start: Point;
-        anchorBlock: Block;
-        selection: BlockSelection;
-        baseSelection: BlockSelection;
-        ready: boolean;
-        selectedDragCandidate: boolean;
-        selectedDragReady: boolean;
-        armTimer: TimerToken | null;
-        multiSelectTimer: TimerToken | null;
-        releaseCapture?: () => void;
-    }): PressSession {
+     * are passed; the shared defaults (no sweep, not an active drag) live here. */
+    private makeSession(
+        params: {
+            sessionId: string;
+            pointer: Pointer;
+            start: Point;
+            anchorBlock: Block;
+            selection: BlockSelection;
+            releaseCapture?: () => void;
+        } & Partial<
+            Pick<
+                PressSession,
+                | 'baseSelection'
+                | 'ready'
+                | 'selectedDragCandidate'
+                | 'selectedDragReady'
+                | 'armTimer'
+                | 'multiSelectTimer'
+            >
+        >,
+    ): PressSession {
         return {
-            ...params,
+            sessionId: params.sessionId,
+            pointer: params.pointer,
+            start: params.start,
+            anchorBlock: params.anchorBlock,
+            selection: params.selection,
+            releaseCapture: params.releaseCapture,
+            baseSelection: params.baseSelection ?? { blocks: [] },
+            ready: params.ready ?? false,
+            selectedDragCandidate: params.selectedDragCandidate ?? false,
+            selectedDragReady: params.selectedDragReady ?? false,
+            armTimer: params.armTimer ?? null,
+            multiSelectTimer: params.multiSelectTimer ?? null,
             rangeActive: false,
             toggleSweep: false,
             dragActive: false,
