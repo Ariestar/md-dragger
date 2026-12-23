@@ -136,6 +136,8 @@ export type UxFactory = (controller: import('./dragger-runtime').RuntimeControll
 export type Ux = {
     mount(): void;
     destroy(): void;
+    /** Drop local press state and timers when the host clears the interaction externally. */
+    reset?(): void;
 };
 
 export type DefaultUxConfig = {

@@ -277,6 +277,7 @@ export class DraggerRuntime implements RuntimeController {
 
     clearSelectionOrCancel(reason: DragCancelReason = 'press_cancelled'): boolean {
         if (this.isCommitPending()) return true;
+        this.ux?.reset?.();
         if (!this.isGestureActive() && this.pipeline.state.type === 'selecting') {
             this.clearSelection();
             return true;

@@ -96,6 +96,10 @@ export class DefaultUx implements Ux {
         this.disposables.length = 0;
     }
 
+    reset(): void {
+        this.clearPress();
+    }
+
     private runtime(): RuntimeController {
         return this.deps.runtime;
     }
