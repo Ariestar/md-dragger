@@ -21,6 +21,14 @@ export function clearDragInteraction(view: EditorView): void {
     runtimes.get(view)?.clearSelectionOrCancel('session_interrupted');
 }
 
+/** Replace the active host-driven block selection on this editor. */
+export function setDragSelection(view: EditorView, selection: BlockSelection): void {
+    const runtime = runtimes.get(view);
+    if (!runtime || runtime.state.type !== 'selecting') return;
+    if (selection.blocks.length === 0) runtime.clearSelectionOrCancel('session_interrupted');
+    else runtime.setSelection(selection);
+}
+
 // Constructs the headless runtime, wires it to CodeMirror's pointer input,
 // multi-doc hit-test and commit, and rebroadcasts every pipeline transition
 // as a dragTransitionEffect so visual plugins can derive from it.

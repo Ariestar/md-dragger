@@ -90,6 +90,7 @@ runtime.clearSelectionOrCancel(reason?): boolean;
 ```ts
 type GestureConfig = {
     dragEnabled: boolean;              // default true — when false, presses still cancel for menus but never arm or drag
+    selectionMode: 'range' | 'blocks'; // default 'range' — blocks keeps selection persistent for host UI
     dragArmMs: number;                 // default 0 — hold before a press becomes a drag
     multiSelectMs: number;             // default 500 — hold to enter range select
     dragStartMoveThresholdPx: number;  // default 4 — move before a drag starts
@@ -149,6 +150,7 @@ Compose them yourself instead of `mdDragger()` when you need a custom mix:
 | `dropSeamDecoration(outputs, state)` / `sourceHighlightDecoration(outputs, state)` | Decoration builders for the drop seam and drag source. |
 | `snapDrop`, `listLevel` | Domain utilities re-exported for CodeMirror consumers. New hosts should import them from `md-dragger/domain`. |
 | `dragTransitionEffect` | `StateEffect` carrying each pipeline output batch; visual plugins read it off `update.transactions`. |
+| `clearDragInteraction(view)` / `setDragSelection(view, selection)` | Host-driven persistent selection control for block-selection UI. |
 | `resolveConfig`, `resolveLocateOptions`, `resolveListIndentUnit`, `resolveListIndentWidthPx`, `resolveTabSize`, `isDraggerEnabled` | Config resolvers. |
 
 ### Render protocol (host-owned CSS)

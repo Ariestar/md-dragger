@@ -62,7 +62,7 @@ export {
 // Multi-doc is default: every dragRuntime mount registers its view; commit
 // routes by DocEdit.doc; drop locate hit-tests live views.
 export { elementTarget, pointerInput } from './pointer-input';
-export { clearDragInteraction, dragRuntime, dragTransitionEffect } from './runtime-plugin';
+export { clearDragInteraction, dragRuntime, dragTransitionEffect, setDragSelection } from './runtime-plugin';
 export { scrollPort } from './scroll-port';
 export { pointerDocument, pointInTopDocument } from './views';
 // Render protocol + decoration builders shared by hosts: the class names and
