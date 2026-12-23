@@ -27,8 +27,8 @@ function editorIn(win: FakeWindow) {
 }
 
 /** A pointer event as another window would create it: not an instance of this realm's PointerEvent. */
-function pointer(type: string): Event {
-    return Object.assign(new Event(type), { clientX: 5, clientY: 6, pointerId: 1, pointerType: 'mouse', button: 0 });
+function pointer(type: string, pointerType = 'mouse'): Event {
+    return Object.assign(new Event(type), { clientX: 5, clientY: 6, pointerId: 1, pointerType, button: 0 });
 }
 
 describe('adapter/codemirror pointerInput across windows', () => {
@@ -73,6 +73,46 @@ describe('adapter/codemirror pointerInput across windows', () => {
         expect(cancels).toBe(0);
         frame.document.visibilityState = 'hidden';
         frame.document.dispatchEvent(new Event('visibilitychange'));
+
+        expect(cancels).toBe(1);
+    });
+
+    it('cancels a touch pointercancel even when another editor window exists', () => {
+        const main = fakeWindow();
+        const frame = fakeWindow();
+        const { view } = editorIn(main);
+        const other = editorIn(frame);
+        const input = pointerInput(view);
+        let cancels = 0;
+        const unregister = registerView(other.view);
+        input.onPress(() => {});
+        input.onCancel(() => {
+            cancels++;
+        });
+
+        try {
+            view.dom.dispatchEvent(pointer('pointerdown', 'touch'));
+            main.dispatchEvent(pointer('pointercancel', 'touch'));
+
+            expect(cancels).toBe(1);
+        } finally {
+            unregister();
+        }
+    });
+
+    it('cancels a touch gesture when the window loses focus', () => {
+        const frame = fakeWindow();
+        const { view, moveTo } = editorIn(fakeWindow());
+        const input = pointerInput(view);
+        let cancels = 0;
+        input.onPress(() => {});
+        input.onCancel(() => {
+            cancels++;
+        });
+
+        moveTo(frame);
+        view.dom.dispatchEvent(pointer('pointerdown', 'touch'));
+        frame.dispatchEvent(new Event('blur'));
 
         expect(cancels).toBe(1);
     });
