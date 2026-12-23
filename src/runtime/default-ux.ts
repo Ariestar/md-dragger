@@ -97,6 +97,8 @@ export class DefaultUx implements Ux {
     }
 
     reset(): void {
+        const session = this.pressSession;
+        if (session?.dragActive) this.emitModule('onCancel', session, session.start, session.pointer);
         this.clearPress();
     }
 
