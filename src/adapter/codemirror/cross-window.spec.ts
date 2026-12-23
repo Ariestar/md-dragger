@@ -100,9 +100,8 @@ describe('adapter/codemirror pointerInput across windows', () => {
         }
     });
 
-    it('cancels a touch gesture when the window loses focus', () => {
-        const frame = fakeWindow();
-        const { view, moveTo } = editorIn(fakeWindow());
+    it('ignores pointercancel from a different pointer', () => {
+        const { view } = editorIn(fakeWindow());
         const input = pointerInput(view);
         let cancels = 0;
         input.onPress(() => {});
@@ -110,11 +109,32 @@ describe('adapter/codemirror pointerInput across windows', () => {
             cancels++;
         });
 
+        view.dom.dispatchEvent(pointer('pointerdown', 'touch'));
+        view.dom.ownerDocument.defaultView?.dispatchEvent(
+            Object.assign(pointer('pointercancel', 'touch'), { pointerId: 2 }),
+        );
+
+        expect(cancels).toBe(0);
+    });
+
+    it('cancels a touch gesture when the window loses focus with its pointer identity', () => {
+        const frame = fakeWindow();
+        const { view, moveTo } = editorIn(fakeWindow());
+        const input = pointerInput(view);
+        let cancels = 0;
+        let cancelled: { id: number; type: string | null } | null = null;
+        input.onPress(() => {});
+        input.onCancel((event) => {
+            cancels++;
+            cancelled = event.pointer;
+        });
+
         moveTo(frame);
         view.dom.dispatchEvent(pointer('pointerdown', 'touch'));
         frame.dispatchEvent(new Event('blur'));
 
         expect(cancels).toBe(1);
+        expect(cancelled).toEqual({ id: 1, type: 'touch' });
     });
 
     it('receives pointerup on a window that was already listening before release was registered', () => {

@@ -232,6 +232,7 @@ export function pointerInput(view: EditorView): InputSource {
         },
         onCancel: (handler) => {
             const pointerCancelListener = (event: PointerEvent) => {
+                if (!pointerDown || event.pointerId !== activePointerId) return;
                 releasePointerCapture(view.dom, event.pointerId);
                 // Crossing into another editor window or out of a card iframe
                 // cancels the captured mouse/pen pointer; the gesture continues
@@ -240,7 +241,6 @@ export function pointerInput(view: EditorView): InputSource {
                 // the gesture even when another editor window exists.
                 const win = event.view;
                 const retarget =
-                    pointerDown &&
                     event.pointerType !== 'touch' &&
                     (!!win?.frameElement || liveViewWindows().some((other) => other !== win));
                 if (retarget) return;
@@ -254,11 +254,13 @@ export function pointerInput(view: EditorView): InputSource {
             };
             // A drag can lose its pointer stream entirely — window blur or tab
             // hidden — with no pointerup/pointercancel ever firing, leaving the
-            // drag state and the host's grabbing cursor stuck. Force-cancel then.
+            // drag state and the host's grabbing cursor stuck. Force-cancel then,
+            // preserving the active pointer so the runtime cancels a pending press.
             const cancelFallback = () => {
+                const pointer = { id: activePointerId ?? -1, type: activePointerType };
                 clearPointer();
                 handler({
-                    pointer: { id: -1, type: null },
+                    pointer,
                     reason: 'pointer_cancelled',
                 });
             };
