@@ -156,7 +156,9 @@ export class DefaultUx implements Ux {
             });
             return;
         }
-        const suppliedSelection = this.deps.selectionFromInput?.(input, block) ?? null;
+        const suppliedSelection = cfg.multiSelectEnabled
+            ? (this.deps.selectionFromInput?.(input, block) ?? null)
+            : null;
         const usesSuppliedSelection = suppliedSelection !== null && suppliedSelection.blocks.length > 0;
         const selection = usesSuppliedSelection ? suppliedSelection : selectOne(block);
         const existing = this.currentSelection();

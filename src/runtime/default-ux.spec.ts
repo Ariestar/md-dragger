@@ -105,6 +105,19 @@ describe('DefaultUx host press selection', () => {
         expect(harness.dragSelection()).toEqual(supplied);
     });
 
+    it('ignores a supplied native selection when multi-select is disabled', () => {
+        let supplied: BlockSelection | null = null;
+        const resolver = vi.fn((_input, _anchor) => supplied);
+        const harness = createHarness(resolver, { multiSelectEnabled: false });
+        supplied = selectBlocks([blockAt(harness.doc, 1), blockAt(harness.doc, 3)]);
+
+        harness.press(1);
+        harness.move();
+
+        expect(resolver).not.toHaveBeenCalled();
+        expect(harness.dragSelection()).toEqual(selectOne(blockAt(harness.doc, 1)));
+    });
+
     it('cancels the gesture when a move reports the button is up', () => {
         const harness = createHarness(() => null);
 
