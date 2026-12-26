@@ -211,7 +211,7 @@ export function pointerInput(view: EditorView): InputSource {
         },
         onRelease: (handler) => {
             const listener = (event: PointerEvent) => {
-                clearPointer();
+                if (event.pointerId === activePointerId) clearPointer();
                 deliverPointer(event, (point) =>
                     handler({
                         point,

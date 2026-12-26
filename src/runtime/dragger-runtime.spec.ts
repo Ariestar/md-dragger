@@ -119,6 +119,33 @@ describe('DraggerRuntime host commit', () => {
     });
 });
 
+describe('DraggerRuntime reset', () => {
+    it('reports a consumed cancel when a custom UX reset ended an idle press', () => {
+        const runtime = new DraggerRuntime({
+            input: {
+                onPress: () => () => undefined,
+                onMove: () => () => undefined,
+                onRelease: () => () => undefined,
+            },
+            document: { getDoc: () => stringDoc('alpha\n\nbeta') },
+            locate: {
+                sourceLineFromInput: () => 1,
+                resolveDropPosition: () => null,
+            },
+            commit: {},
+            config: { tabSize: 4, listIndentUnit: 4 },
+            ux: () => ({
+                mount: () => undefined,
+                destroy: () => undefined,
+                reset: () => true,
+            }),
+        });
+        runtime.mount();
+
+        expect(runtime.clearSelectionOrCancel()).toBe(true);
+    });
+});
+
 describe('DraggerRuntime drop indicator', () => {
     it('paints the line the write uses, for a move and for a copy', () => {
         // The pointer is on the upper half of `P`; `- s` joins the list above, loose once it moves, tight when copied.

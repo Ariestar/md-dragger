@@ -117,6 +117,24 @@ describe('adapter/codemirror pointerInput across windows', () => {
         expect(cancels).toBe(0);
     });
 
+    it('keeps the active pointer when a different pointer releases', () => {
+        const { view } = editorIn(fakeWindow());
+        const input = pointerInput(view);
+        let cancels = 0;
+        input.onPress(() => {});
+        input.onRelease(() => {});
+        input.onCancel(() => {
+            cancels++;
+        });
+
+        view.dom.dispatchEvent(pointer('pointerdown', 'touch'));
+        const win = view.dom.ownerDocument.defaultView as unknown as EventTarget;
+        win.dispatchEvent(Object.assign(pointer('pointerup', 'touch'), { pointerId: 2 }));
+        win.dispatchEvent(pointer('pointercancel', 'touch'));
+
+        expect(cancels).toBe(1);
+    });
+
     it('cancels a touch gesture when the window loses focus with its pointer identity', () => {
         const frame = fakeWindow();
         const { view, moveTo } = editorIn(fakeWindow());

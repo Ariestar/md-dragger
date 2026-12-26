@@ -137,7 +137,7 @@ export type Ux = {
     mount(): void;
     destroy(): void;
     /** Drop local press state and timers when the host clears the interaction externally. */
-    reset?(): void;
+    reset?(): boolean;
 };
 
 export type DefaultUxConfig = {

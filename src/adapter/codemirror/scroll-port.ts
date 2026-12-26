@@ -10,9 +10,11 @@ export function scrollPort(getDoc: () => Document = () => document): ScrollPort 
     let lastScroller: HTMLElement | null = null;
     return {
         nudge(point, cfg) {
-            const hit = getDoc().elementFromPoint(point.x, point.y);
+            const doc = getDoc();
+            const hit = doc.elementFromPoint(point.x, point.y);
             const under = hit?.closest('.cm-scroller') as HTMLElement | null;
-            const scroller = under ?? (lastScroller?.isConnected ? lastScroller : null);
+            const cached = lastScroller;
+            const scroller = under ?? (cached?.isConnected && cached.ownerDocument === doc ? cached : null);
             if (!scroller) return;
             lastScroller = scroller;
             if (!(cfg.edgeZonePx > 0) || !(cfg.maxSpeedPx > 0)) return;
@@ -20,7 +22,11 @@ export function scrollPort(getDoc: () => Document = () => document): ScrollPort 
             const top = point.y - rect.top;
             const bottom = rect.bottom - point.y;
             let dy = 0;
-            if (top < cfg.edgeZonePx) {
+            if (point.y < rect.top) {
+                dy = -cfg.maxSpeedPx;
+            } else if (point.y > rect.bottom) {
+                dy = cfg.maxSpeedPx;
+            } else if (top < cfg.edgeZonePx) {
                 dy = -cfg.maxSpeedPx * Math.min(1, Math.max(0, 1 - top / cfg.edgeZonePx));
             } else if (bottom < cfg.edgeZonePx) {
                 dy = cfg.maxSpeedPx * Math.min(1, Math.max(0, 1 - bottom / cfg.edgeZonePx));

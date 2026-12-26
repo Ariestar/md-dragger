@@ -96,10 +96,11 @@ export class DefaultUx implements Ux {
         this.disposables.length = 0;
     }
 
-    reset(): void {
+    reset(): boolean {
         const session = this.pressSession;
         if (session?.dragActive) this.emitModule('onCancel', session, session.start, session.pointer);
         this.clearPress();
+        return session !== null;
     }
 
     private runtime(): RuntimeController {
@@ -414,6 +415,9 @@ export class DefaultUx implements Ux {
         // Pointer-capture ownership moves to the runtime's active drag session,
         // which releases it in endDragSession. Keep a single owner.
         session.releaseCapture = undefined;
+        // A reentrant host callback may have cancelled the drag while beginDrag
+        // emitted its output; do not start modules for a dead session.
+        if (!this.runtime().isGestureActive()) return;
         this.emitModule('onDragStart', session, point, pointer);
     }
 

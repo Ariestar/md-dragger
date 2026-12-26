@@ -3,10 +3,11 @@ import { scrollPort } from './scroll-port';
 
 const cfg = { edgeZonePx: 60, maxSpeedPx: 12 };
 
-function scroller(top = 100, bottom = 500): HTMLElement {
+function scroller(top = 100, bottom = 500, ownerDocument?: Document): HTMLElement {
     return {
         scrollTop: 200,
         isConnected: true,
+        ownerDocument,
         getBoundingClientRect: () => ({ top, bottom, left: 0, right: 400, width: 400, height: bottom - top }),
     } as unknown as HTMLElement;
 }
@@ -40,9 +41,13 @@ describe('adapter/codemirror scrollPort', () => {
     });
 
     it('keeps scrolling the last scroller when the pointer moves onto app chrome', () => {
-        const el = scroller();
-        let hit: Element | null = { closest: () => el } as unknown as Element;
-        const port = scrollPort(() => doc(hit));
+        let hit: Element | null = null;
+        const currentDoc = {
+            elementFromPoint: () => hit,
+        } as unknown as Document;
+        const el = scroller(100, 500, currentDoc);
+        hit = { closest: () => el } as unknown as Element;
+        const port = scrollPort(() => currentDoc);
 
         port.nudge({ x: 20, y: 120 }, cfg);
         const afterTop = el.scrollTop;
@@ -50,5 +55,31 @@ describe('adapter/codemirror scrollPort', () => {
         port.nudge({ x: 20, y: 40 }, cfg);
 
         expect(el.scrollTop).toBe(afterTop - cfg.maxSpeedPx);
+    });
+
+    it('scrolls down when the pointer is below a short scroller overlapping the top edge zone', () => {
+        const el = scroller(100, 140);
+        const port = scrollPort(() => doc({ closest: () => el } as unknown as Element));
+
+        port.nudge({ x: 20, y: 150 }, cfg);
+        expect(el.scrollTop).toBe(212);
+    });
+
+    it('does not reuse a cached scroller from another document', () => {
+        let hit: Element | null = null;
+        const docA = {
+            elementFromPoint: () => hit,
+        } as unknown as Document;
+        const el = scroller(100, 500, docA);
+        hit = { closest: () => el } as unknown as Element;
+        let currentDoc = docA;
+        const port = scrollPort(() => currentDoc);
+
+        port.nudge({ x: 20, y: 120 }, cfg);
+        const afterTop = el.scrollTop;
+        currentDoc = doc(null);
+        port.nudge({ x: 20, y: 40 }, cfg);
+
+        expect(el.scrollTop).toBe(afterTop);
     });
 });

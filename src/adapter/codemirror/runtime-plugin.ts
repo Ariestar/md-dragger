@@ -131,7 +131,7 @@ export function dragRuntime(options: MdDraggerCodeMirrorOptions): Extension {
                 this.destroyed = true;
                 this.unregisterView?.();
                 this.runtime?.destroy();
-                runtimes.delete(this.view);
+                if (this.runtime && runtimes.get(this.view) === this.runtime) runtimes.delete(this.view);
             }
         },
     );

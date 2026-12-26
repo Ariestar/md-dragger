@@ -5,7 +5,12 @@ import type { DropPosition } from '../../domain/command/drop-position';
 import { stringDoc } from '../../domain/transaction/string-doc';
 import type { Change } from '../../runtime';
 import { type MdDraggerCodeMirrorOptions, resolvePerView } from './config';
-import { dragRuntime, dragTransitionEffect, resolveDropPositionWithExternalTarget } from './runtime-plugin';
+import {
+    clearDragInteraction,
+    dragRuntime,
+    dragTransitionEffect,
+    resolveDropPositionWithExternalTarget,
+} from './runtime-plugin';
 import { viewForDoc } from './views';
 
 describe('CodeMirror host option resolution', () => {
@@ -182,6 +187,21 @@ describe('dragRuntime teardown', () => {
 
         expect(source.changes).toEqual([]);
         expect(other.changes.at(-1)?.outputs).toContainEqual({ type: 'terminal', reason: 'destroy' });
+    });
+
+    it('keeps the enabled runtime mapping when a disabled instance is destroyed', () => {
+        const view = fakeView('- a\n- b');
+        mount(view);
+        const disabled = mount(view, { ...options, enabled: () => false });
+        disabled.destroy?.();
+        view.changes = [];
+
+        startDrag(view);
+        expect(outputTypes(view.changes)).toContain('drag_source_changed');
+        clearDragInteraction(view);
+        expect(view.changes.at(-1)?.outputs).toContainEqual(
+            expect.objectContaining({ type: 'cancelled', reason: 'session_interrupted' }),
+        );
     });
 
     it('stops broadcasting to a view whose teardown threw', () => {
