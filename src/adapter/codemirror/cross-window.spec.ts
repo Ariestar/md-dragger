@@ -135,6 +135,28 @@ describe('adapter/codemirror pointerInput across windows', () => {
         expect(cancels).toBe(1);
     });
 
+    it('ignores non-primary presses while tracking the active pointer', () => {
+        const { view } = editorIn(fakeWindow());
+        const input = pointerInput(view);
+        let presses = 0;
+        let cancels = 0;
+        input.onPress(() => {
+            presses++;
+        });
+        input.onRelease(() => {});
+        input.onCancel(() => {
+            cancels++;
+        });
+
+        view.dom.dispatchEvent(pointer('pointerdown', 'touch'));
+        view.dom.dispatchEvent(Object.assign(pointer('pointerdown', 'mouse'), { pointerId: 2, button: 2 }));
+        const win = view.dom.ownerDocument.defaultView as unknown as EventTarget;
+        win.dispatchEvent(pointer('pointercancel', 'touch'));
+
+        expect(presses).toBe(1);
+        expect(cancels).toBe(1);
+    });
+
     it('cancels a touch gesture when the window loses focus with its pointer identity', () => {
         const frame = fakeWindow();
         const { view, moveTo } = editorIn(fakeWindow());

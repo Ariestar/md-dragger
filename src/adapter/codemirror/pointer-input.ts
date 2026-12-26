@@ -128,6 +128,7 @@ export function pointerInput(view: EditorView): InputSource {
     return {
         onPress: (handler) => {
             const listener = (event: PointerEvent) => {
+                if (event.button !== 0) return;
                 clearPointer();
                 pointerDown = true;
                 activePointerId = event.pointerId;
