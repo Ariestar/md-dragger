@@ -6,6 +6,7 @@ import type { BlockSelection } from '../domain/selection/block-selection';
 export type DragCancelReason =
     | RejectReason
     | 'press_cancelled'
+    | 'press_moved'
     | 'pointer_cancelled'
     | 'session_interrupted'
     | 'selection_invalid'

@@ -166,7 +166,7 @@ function onHoldReady(
 }
 
 function onSelectionSet(
-    _state: PipelineState,
+    state: PipelineState,
     event: Extract<PipelineEvent, { type: 'selection_set' }>,
 ): PipelineTransitionResult {
     const next: PipelineState = {
@@ -178,7 +178,7 @@ function onSelectionSet(
     return {
         state: next,
         outputs: [
-            { type: 'state_changed', state: next },
+            ...(state.type === 'selecting' ? [] : [{ type: 'state_changed' as const, state: next }]),
             { type: 'selection_changed', selection: event.selection },
         ],
     };
@@ -221,15 +221,12 @@ function onDragStart(
     };
     return {
         state: next,
-        outputs: [
-            { type: 'state_changed', state: next },
-            ...dragOver({
-                selection: next.drag.selection,
-                drop: event.drop,
-                sourceDoc: next.drag.sourceDoc,
-                pointerType: event.pointerType ?? null,
-            }),
-        ],
+        outputs: dragOver({
+            selection: next.drag.selection,
+            drop: event.drop,
+            sourceDoc: next.drag.sourceDoc,
+            pointerType: event.pointerType ?? null,
+        }),
     };
 }
 
@@ -249,15 +246,12 @@ function onDragOver(
     };
     return {
         state: next,
-        outputs: [
-            { type: 'state_changed', state: next },
-            ...dragOver({
-                selection: next.drag.selection,
-                drop: event.drop,
-                sourceDoc: next.drag.sourceDoc,
-                pointerType: event.pointerType ?? null,
-            }),
-        ],
+        outputs: dragOver({
+            selection: next.drag.selection,
+            drop: event.drop,
+            sourceDoc: next.drag.sourceDoc,
+            pointerType: event.pointerType ?? null,
+        }),
     };
 }
 

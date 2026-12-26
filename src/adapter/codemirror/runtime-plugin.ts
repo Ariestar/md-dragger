@@ -14,6 +14,13 @@ import { broadcastToLiveViews, registerView } from './views';
 // change; visual plugins read them off update.transactions.
 export const dragTransitionEffect = StateEffect.define<Change>();
 
+const runtimes = new WeakMap<EditorView, DraggerRuntime>();
+
+/** Cancel an active drag or clear a persistent multi-select on this editor. */
+export function clearDragInteraction(view: EditorView): void {
+    runtimes.get(view)?.clearSelectionOrCancel('session_interrupted');
+}
+
 // Constructs the headless runtime, wires it to CodeMirror's pointer input,
 // multi-doc hit-test and commit, and rebroadcasts every pipeline transition
 // as a dragTransitionEffect so visual plugins can derive from it.
@@ -110,6 +117,7 @@ export function dragRuntime(options: MdDraggerCodeMirrorOptions): Extension {
                     },
                     ux,
                 });
+                runtimes.set(view, this.runtime);
                 this.runtime.mount();
             }
 
@@ -123,6 +131,7 @@ export function dragRuntime(options: MdDraggerCodeMirrorOptions): Extension {
                 this.destroyed = true;
                 this.unregisterView?.();
                 this.runtime?.destroy();
+                if (this.runtime && runtimes.get(this.view) === this.runtime) runtimes.delete(this.view);
             }
         },
     );

@@ -27,8 +27,8 @@ function editorIn(win: FakeWindow) {
 }
 
 /** A pointer event as another window would create it: not an instance of this realm's PointerEvent. */
-function pointer(type: string): Event {
-    return Object.assign(new Event(type), { clientX: 5, clientY: 6, pointerId: 1, pointerType: 'mouse', button: 0 });
+function pointer(type: string, pointerType = 'mouse'): Event {
+    return Object.assign(new Event(type), { clientX: 5, clientY: 6, pointerId: 1, pointerType, button: 0 });
 }
 
 describe('adapter/codemirror pointerInput across windows', () => {
@@ -75,6 +75,106 @@ describe('adapter/codemirror pointerInput across windows', () => {
         frame.document.dispatchEvent(new Event('visibilitychange'));
 
         expect(cancels).toBe(1);
+    });
+
+    it('cancels a touch pointercancel even when another editor window exists', () => {
+        const main = fakeWindow();
+        const frame = fakeWindow();
+        const { view } = editorIn(main);
+        const other = editorIn(frame);
+        const input = pointerInput(view);
+        let cancels = 0;
+        const unregister = registerView(other.view);
+        input.onPress(() => {});
+        input.onCancel(() => {
+            cancels++;
+        });
+
+        try {
+            view.dom.dispatchEvent(pointer('pointerdown', 'touch'));
+            main.dispatchEvent(pointer('pointercancel', 'touch'));
+
+            expect(cancels).toBe(1);
+        } finally {
+            unregister();
+        }
+    });
+
+    it('ignores pointercancel from a different pointer', () => {
+        const { view } = editorIn(fakeWindow());
+        const input = pointerInput(view);
+        let cancels = 0;
+        input.onPress(() => {});
+        input.onCancel(() => {
+            cancels++;
+        });
+
+        view.dom.dispatchEvent(pointer('pointerdown', 'touch'));
+        view.dom.ownerDocument.defaultView?.dispatchEvent(
+            Object.assign(pointer('pointercancel', 'touch'), { pointerId: 2 }),
+        );
+
+        expect(cancels).toBe(0);
+    });
+
+    it('keeps the active pointer when a different pointer releases', () => {
+        const { view } = editorIn(fakeWindow());
+        const input = pointerInput(view);
+        let cancels = 0;
+        input.onPress(() => {});
+        input.onRelease(() => {});
+        input.onCancel(() => {
+            cancels++;
+        });
+
+        view.dom.dispatchEvent(pointer('pointerdown', 'touch'));
+        const win = view.dom.ownerDocument.defaultView as unknown as EventTarget;
+        win.dispatchEvent(Object.assign(pointer('pointerup', 'touch'), { pointerId: 2 }));
+        win.dispatchEvent(pointer('pointercancel', 'touch'));
+
+        expect(cancels).toBe(1);
+    });
+
+    it('ignores non-primary presses while tracking the active pointer', () => {
+        const { view } = editorIn(fakeWindow());
+        const input = pointerInput(view);
+        let presses = 0;
+        let cancels = 0;
+        input.onPress(() => {
+            presses++;
+        });
+        input.onRelease(() => {});
+        input.onCancel(() => {
+            cancels++;
+        });
+
+        view.dom.dispatchEvent(pointer('pointerdown', 'touch'));
+        view.dom.dispatchEvent(Object.assign(pointer('pointerdown', 'mouse'), { pointerId: 2, button: 2 }));
+        const win = view.dom.ownerDocument.defaultView as unknown as EventTarget;
+        win.dispatchEvent(pointer('pointercancel', 'touch'));
+
+        expect(presses).toBe(1);
+        expect(cancels).toBe(1);
+    });
+
+    it('cancels a touch gesture when the window loses focus with its pointer identity', () => {
+        const frame = fakeWindow();
+        const { view, moveTo } = editorIn(fakeWindow());
+        const input = pointerInput(view);
+        let cancels = 0;
+        let cancelled: { id: number; type: string | null } | null = null;
+        input.onPress(() => {});
+        input.onCancel((event) => {
+            cancels++;
+            cancelled = event.pointer;
+        });
+
+        moveTo(frame);
+        view.dom.dispatchEvent(pointer('pointerdown', 'touch'));
+        frame.dispatchEvent(new Event('blur'));
+
+        expect(cancels).toBe(1);
+        expect(cancelled).toEqual({ id: 1, type: 'touch' });
     });
 
     it('receives pointerup on a window that was already listening before release was registered', () => {

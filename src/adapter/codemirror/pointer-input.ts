@@ -29,13 +29,22 @@ export function pointerInput(view: EditorView): InputSource {
     // card's iframe), so the owner is re-resolved on every press and the
     // listeners move over to it.
     const bindings = new Set<WindowBinding>();
-    // Held from press until release. Entering a pop-out blurs the source window
-    // without ending the gesture, so blur must not cancel while the pointer is down.
+    // Held from press until release. A mouse/pen drag can survive a pop-out
+    // window blur; a touch stream cannot cross windows and is cancelled on blur.
     let pointerDown = false;
     let activePointerId: number | null = null;
+    let activePointerType: string | null = null;
     let lastPoint: Point | null = null;
     let lastPointer: Pointer | null = null;
     let lastPointerDocument: Document | null = null;
+    const clearPointer = () => {
+        pointerDown = false;
+        activePointerId = null;
+        activePointerType = null;
+        lastPoint = null;
+        lastPointer = null;
+        lastPointerDocument = null;
+    };
     const ownerWindow = (): Window => {
         const win = view.dom.ownerDocument.defaultView;
         if (!win) throw new Error('md-dragger: editor document has no window');
@@ -119,11 +128,11 @@ export function pointerInput(view: EditorView): InputSource {
     return {
         onPress: (handler) => {
             const listener = (event: PointerEvent) => {
+                if (event.button !== 0) return;
+                clearPointer();
                 pointerDown = true;
                 activePointerId = event.pointerId;
-                lastPoint = null;
-                lastPointer = null;
-                lastPointerDocument = null;
+                activePointerType = event.pointerType || null;
                 syncWindows();
                 deliver(event, () =>
                     handler({
@@ -148,13 +157,7 @@ export function pointerInput(view: EditorView): InputSource {
         },
         onMove: (handler) => {
             const listener = (event: PointerEvent) => {
-                if (event.buttons === 0 && event.pointerId === activePointerId) {
-                    pointerDown = false;
-                    activePointerId = null;
-                    lastPoint = null;
-                    lastPointer = null;
-                    lastPointerDocument = null;
-                }
+                if (event.buttons === 0 && event.pointerId === activePointerId) clearPointer();
                 deliverPointer(event, (point) => {
                     const pointer = { id: event.pointerId, type: event.pointerType };
                     if (pointerDown && activePointerId === event.pointerId) {
@@ -209,11 +212,7 @@ export function pointerInput(view: EditorView): InputSource {
         },
         onRelease: (handler) => {
             const listener = (event: PointerEvent) => {
-                pointerDown = false;
-                activePointerId = null;
-                lastPoint = null;
-                lastPointer = null;
-                lastPointerDocument = null;
+                if (event.pointerId === activePointerId) clearPointer();
                 deliverPointer(event, (point) =>
                     handler({
                         point,
@@ -234,20 +233,19 @@ export function pointerInput(view: EditorView): InputSource {
         },
         onCancel: (handler) => {
             const pointerCancelListener = (event: PointerEvent) => {
+                if (!pointerDown || event.pointerId !== activePointerId) return;
                 releasePointerCapture(view.dom, event.pointerId);
                 // Crossing into another editor window or out of a card iframe
-                // cancels the captured pointer. The gesture continues on the
-                // window that receives the next move. A cancel with nowhere
-                // else to go still ends it.
+                // cancels the captured mouse/pen pointer; the gesture continues
+                // on the window that receives the next move. Touch cancellation
+                // is owned by the browser/OS gesture system, so it always ends
+                // the gesture even when another editor window exists.
                 const win = event.view;
                 const retarget =
-                    pointerDown && (!!win?.frameElement || liveViewWindows().some((other) => other !== win));
+                    event.pointerType !== 'touch' &&
+                    (!!win?.frameElement || liveViewWindows().some((other) => other !== win));
                 if (retarget) return;
-                pointerDown = false;
-                activePointerId = null;
-                lastPoint = null;
-                lastPointer = null;
-                lastPointerDocument = null;
+                clearPointer();
                 handler({
                     pointer: { id: event.pointerId, type: event.pointerType },
                     reason: 'pointer_cancelled',
@@ -257,20 +255,21 @@ export function pointerInput(view: EditorView): InputSource {
             };
             // A drag can lose its pointer stream entirely — window blur or tab
             // hidden — with no pointerup/pointercancel ever firing, leaving the
-            // drag state and the host's grabbing cursor stuck. Force-cancel then.
+            // drag state and the host's grabbing cursor stuck. Force-cancel then,
+            // preserving the active pointer so the runtime cancels a pending press.
             const cancelFallback = () => {
-                pointerDown = false;
-                activePointerId = null;
-                lastPoint = null;
-                lastPointer = null;
-                lastPointerDocument = null;
+                const pointer = { id: activePointerId ?? -1, type: activePointerType };
+                clearPointer();
                 handler({
-                    pointer: { id: -1, type: null },
+                    pointer,
                     reason: 'pointer_cancelled',
                 });
             };
             const onWindowBlur = () => {
-                if (pointerDown) return;
+                // A mouse/pen drag can continue across a pop-out window blur.
+                // Touch has no cross-window pointer stream; cancel it when the
+                // app loses focus instead of leaving the gesture locked.
+                if (pointerDown && activePointerType !== 'touch') return;
                 cancelFallback();
             };
             const onVisibilityChange = () => {

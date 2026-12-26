@@ -4,10 +4,18 @@ import type { BlockSelection } from '../domain/selection/block-selection';
 import { selectBlocks, selectOne } from '../domain/selection/block-selection';
 import { stringDoc } from '../domain/transaction/string-doc';
 import { DraggerRuntime } from './dragger-runtime';
-import type { InputSource, MoveInput, PipelineResult, PressInput, ReleaseInput } from './dragger-runtime-types';
+import type {
+    GestureConfig,
+    InputSource,
+    MoveInput,
+    PipelineResult,
+    PressInput,
+    ReleaseInput,
+} from './dragger-runtime-types';
 
 function createHarness(
     selectionFromInput?: (input: PressInput, anchor: ReturnType<typeof blockAt>) => BlockSelection | null,
+    gestureOverrides?: Partial<GestureConfig>,
 ) {
     const doc = stringDoc('alpha\n\nbeta');
     let pressHandler: (input: PressInput) => void = () => undefined;
@@ -44,6 +52,7 @@ function createHarness(
                 dragStartMoveThresholdPx: 4,
                 dragCancelMoveThresholdPx: 12,
                 multiSelectEnabled: true,
+                ...gestureOverrides,
             },
             selectionFromInput,
         },
@@ -96,6 +105,19 @@ describe('DefaultUx host press selection', () => {
         expect(harness.dragSelection()).toEqual(supplied);
     });
 
+    it('ignores a supplied native selection when multi-select is disabled', () => {
+        let supplied: BlockSelection | null = null;
+        const resolver = vi.fn((_input, _anchor) => supplied);
+        const harness = createHarness(resolver, { multiSelectEnabled: false });
+        supplied = selectBlocks([blockAt(harness.doc, 1), blockAt(harness.doc, 3)]);
+
+        harness.press(1);
+        harness.move();
+
+        expect(resolver).not.toHaveBeenCalled();
+        expect(harness.dragSelection()).toEqual(selectOne(blockAt(harness.doc, 1)));
+    });
+
     it('cancels the gesture when a move reports the button is up', () => {
         const harness = createHarness(() => null);
 
@@ -107,6 +129,40 @@ describe('DefaultUx host press selection', () => {
             .flatMap((change) => change.outputs)
             .filter((item) => item.type === 'cancelled');
         expect(cancelled.at(-1)).toMatchObject({ type: 'cancelled', reason: 'pointer_cancelled' });
+    });
+
+    it('keeps short-press cancellation for hosts with dragging disabled', () => {
+        const harness = createHarness(() => null, { dragEnabled: false, dragArmMs: 1000 });
+
+        harness.press(1);
+        harness.release();
+
+        const cancelled = harness.changes
+            .flatMap((change) => change.outputs)
+            .filter((item) => item.type === 'cancelled');
+        expect(cancelled.at(-1)).toMatchObject({ type: 'cancelled', reason: 'press_cancelled' });
+        expect(harness.dragSelection()).toBeNull();
+        expect(
+            harness.changes
+                .flatMap((change) => change.outputs)
+                .some((item) => item.type === 'state_changed' && item.state.type === 'ready_to_drag'),
+        ).toBe(false);
+    });
+
+    it('reports pre-arm movement as press_moved rather than a short-press cancel', () => {
+        const harness = createHarness(() => null, {
+            dragArmMs: 1000,
+            dragCancelMoveThresholdPx: 4,
+        });
+
+        harness.press(1);
+        harness.move(1);
+
+        const cancelled = harness.changes
+            .flatMap((change) => change.outputs)
+            .filter((item) => item.type === 'cancelled');
+        expect(cancelled.at(-1)).toMatchObject({ type: 'cancelled', reason: 'press_moved' });
+        expect(harness.dragSelection()).toBeNull();
     });
 
     it('retains single-block behavior when the host returns null', () => {
