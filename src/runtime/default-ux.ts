@@ -119,8 +119,11 @@ export class DefaultUx implements Ux {
         const lineNumber = this.deps.sourceLineFromInput(input);
         if (lineNumber === null) {
             // Press on non-block space ends any pending multi-select, or its
-            // highlight would stay painted forever.
-            this.runtime().clearSelectionOrCancel();
+            // highlight would stay painted forever. In block-selection UI mode
+            // blank touches belong to the host so the page can still scroll.
+            if (!(this.cfg().selectionMode === 'blocks' && this.runtime().state.type === 'selecting')) {
+                this.runtime().clearSelectionOrCancel();
+            }
             return;
         }
 
@@ -190,6 +193,34 @@ export class DefaultUx implements Ux {
                     armTimer: timer,
                     releaseCapture: input.releaseCapture,
                 });
+                return;
+            }
+
+            if (cfg.selectionMode === 'blocks') {
+                const addMs = Math.max(0, cfg.multiSelectMs);
+                const armTimer =
+                    addMs > 0
+                        ? this.deps.scheduler.setTimer(
+                              () => this.addSelectionIfCurrent(sessionId, input.pointer, block),
+                              addMs,
+                          )
+                        : null;
+                this.pressSession = this.makeSession({
+                    sessionId,
+                    pointer: input.pointer,
+                    start: input.point,
+                    anchorBlock: block,
+                    selection: existing ?? selection,
+                    baseSelection: existing ?? { blocks: [] },
+                    ready: false,
+                    selectedDragCandidate: false,
+                    selectedDragReady: false,
+                    addCandidate: true,
+                    armTimer,
+                    multiSelectTimer: null,
+                    releaseCapture: input.releaseCapture,
+                });
+                if (addMs <= 0) this.addSelectionIfCurrent(sessionId, input.pointer, block);
                 return;
             }
 
@@ -272,6 +303,11 @@ export class DefaultUx implements Ux {
         const distance = distanceBetween(session.start, input.point);
         const cfg = this.cfg();
 
+        if (session.addCandidate) {
+            if (distance > cfg.dragCancelMoveThresholdPx) this.clearPress();
+            return;
+        }
+
         if (session.selectedDragReady) {
             if (distance < cfg.dragStartMoveThresholdPx) return;
             const state = this.runtime().state;
@@ -285,6 +321,10 @@ export class DefaultUx implements Ux {
         // Moved before group-drag long-press matured → toggle-sweep instead.
         if (session.selectedDragCandidate && !session.toggleSweep && !session.rangeActive) {
             if (distance < cfg.dragStartMoveThresholdPx) return;
+            if (cfg.selectionMode === 'blocks') {
+                this.clearPress();
+                return;
+            }
             this.startToggleSweep(session);
         }
 
@@ -335,6 +375,11 @@ export class DefaultUx implements Ux {
             return;
         }
         if (!(session && samePointer(session.pointer, input.pointer))) return;
+
+        if (session.addCandidate) {
+            this.clearPress();
+            return;
+        }
 
         if (session.rangeActive || session.toggleSweep) {
             this.clearPress();
@@ -439,6 +484,26 @@ export class DefaultUx implements Ux {
         session.selectedDragReady = true;
     }
 
+    private addSelectionIfCurrent(sessionId: string, pointer: Pointer, block: Block): void {
+        const session = this.pressSession;
+        if (
+            !session ||
+            session.sessionId !== sessionId ||
+            !samePointer(session.pointer, pointer) ||
+            !session.addCandidate
+        ) {
+            return;
+        }
+        this.clearTimers();
+        const existing = this.currentSelection();
+        if (existing) {
+            const next = addBlocks(existing, [block]);
+            session.selection = next;
+            this.runtime().setSelection(next);
+        }
+        this.clearPress();
+    }
+
     private startRangeSweepIfCurrent(sessionId: string, pointer: Pointer): void {
         const session = this.pressSession;
         if (!session || session.sessionId !== sessionId || !samePointer(session.pointer, pointer)) return;
@@ -447,6 +512,17 @@ export class DefaultUx implements Ux {
 
     private startRangeSweep(session: PressSession): void {
         if (session.rangeActive || session.toggleSweep) return;
+        if (this.cfg().selectionMode === 'blocks') {
+            this.clearTimers();
+            if (this.runtime().state.type === 'holding' || this.runtime().state.type === 'ready_to_drag') {
+                this.runtime().cancel('session_interrupted', session.pointer.type);
+            }
+            const selection = selectOne(session.anchorBlock);
+            session.selection = selection;
+            this.runtime().setSelection(selection);
+            this.clearPress();
+            return;
+        }
         this.clearTimers();
         session.rangeActive = true;
         session.selectedDragReady = false;
@@ -539,6 +615,7 @@ export class DefaultUx implements Ux {
                 | 'selectedDragReady'
                 | 'armTimer'
                 | 'multiSelectTimer'
+                | 'addCandidate'
             >
         >,
     ): PressSession {
@@ -555,6 +632,7 @@ export class DefaultUx implements Ux {
             selectedDragReady: params.selectedDragReady ?? false,
             armTimer: params.armTimer ?? null,
             multiSelectTimer: params.multiSelectTimer ?? null,
+            addCandidate: params.addCandidate ?? false,
             rangeActive: false,
             toggleSweep: false,
             dragActive: false,
@@ -588,6 +666,7 @@ type PressSession = {
     toggleSweep: boolean;
     selectedDragCandidate: boolean;
     selectedDragReady: boolean;
+    addCandidate: boolean;
     armTimer: TimerToken | null;
     multiSelectTimer: TimerToken | null;
     releaseCapture?: () => void;
