@@ -89,6 +89,7 @@ runtime.clearSelectionOrCancel(reason?): boolean;
 
 ```ts
 type GestureConfig = {
+    dragEnabled: boolean;              // default true — when false, presses still cancel for menus but never arm or drag
     dragArmMs: number;                 // default 0 — hold before a press becomes a drag
     multiSelectMs: number;             // default 500 — hold to enter range select
     dragStartMoveThresholdPx: number;  // default 4 — move before a drag starts
